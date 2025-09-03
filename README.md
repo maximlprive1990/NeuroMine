@@ -1,2 +1,0 @@
-# NeuroMine
-mining platform
