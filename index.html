@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💎 Crystal Mining Game</title>
+  <style>
+    body {
+      background:#0d0d0d;
+      color:#eee;
+      font-family:Consolas, monospace;
+      margin:0;
+      padding:0;
+    }
+    header, nav, section, footer {
+      padding:10px;
+    }
+    header {
+      background:#111;
+      text-align:center;
+      font-size:1.2em;
+      font-weight:bold;
+    }
+    nav button {
+      margin:5px;
+      padding:8px 12px;
+      border:none;
+      border-radius:6px;
+      background:#222;
+      color:#0f0;
+      cursor:pointer;
+    }
+    nav button:hover {
+      background:#333;
+    }
+    .hidden { display:none; }
+    .card {
+      background:#111;
+      border-radius:8px;
+      padding:10px;
+      margin:10px 0;
+      box-shadow:0 0 10px rgba(0,255,0,0.2);
+    }
+    input {
+      padding:5px;
+      margin:5px;
+      border-radius:4px;
+      border:1px solid #444;
+      background:#000;
+      color:#0f0;
+    }
+    table {
+      width:100%;
+      border-collapse:collapse;
+    }
+    th, td {
+      border:1px solid #444;
+      padding:6px;
+      text-align:center;
+    }
+    .btn {
+      padding:5px 10px;
+      background:#0a0;
+      border:none;
+      border-radius:4px;
+      color:#fff;
+      cursor:pointer;
+    }
+    .btn.danger { background:#a00; }
+    .btn:hover { opacity:0.8; }
+  </style>
+</head>
+<body>
+  <header>💎 Crystal Mining Game</header>
+
+  <nav id="menu" class="hidden">
+    <button onclick="showPage('game')">🎮 Jeu</button>
+    <button onclick="showPage('deposit')">💰 Dépôts</button>
+    <button onclick="showPage('admin')">🛠️ Admin</button>
+    <button onclick="logout()">🚪 Déconnexion</button>
+  </nav>
+
+  <section id="loginPage">
+    <div class="card">
+      <h2>Connexion / Inscription</h2>
+      <input type="text" id="username" placeholder="Nom d'utilisateur"><br>
+      <input type="password" id="password" placeholder="Mot de passe"><br>
+      <button class="btn" onclick="login()">Connexion</button>
+    </div>
+  </section>
+
+  <section id="gamePage" class="hidden">
+    <div class="card">
+      <h2>Bienvenue, <span id="playerName"></span></h2>
+      <p>💎 Cristaux : <span id="crystals">0</span></p>
+      <p>⚡ Hashrate : <span id="hashrate">0</span> Flux/s</p>
+      <button class="btn" onclick="mineCrystal()">⛏️ Miner</button>
+    </div>
+  </section>
+
+  <section id="depositPage" class="hidden">
+    <div class="card">
+      <h2>Dépôts</h2>
+      <p>Payeer ➝ <b>P1112145219</b></p>
+      <p>FaucetPay ➝ <b>maximlprive90@gmail.com</b></p>
+      <p style="color:#f55">⚠️ Après votre paiement, envoyez par email à <b>maximlprive90@gmail.com</b> le screenshot du dépôt ainsi que votre IDTX.</p>
+      <input type="number" id="depositAmount" placeholder="Montant USD"><br>
+      <input type="text" id="depositIdtx" placeholder="IDTX"><br>
+      <button class="btn" onclick="submitDeposit()">J'ai payé</button>
+    </div>
+  </section>
+
+  <section id="adminPage" class="hidden">
+    <div class="card">
+      <h2>Admin Panel</h2>
+      <div id="adminLogin">
+        <input type="password" id="adminPass" placeholder="Mot de passe admin"><br>
+        <button class="btn" onclick="checkAdmin()">Entrer</button>
+      </div>
+      <div id="adminContent" class="hidden">
+        <h3>Dépôts en attente</h3>
+        <table>
+          <thead>
+            <tr><th>Utilisateur</th><th>Montant (USD)</th><th>IDTX</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody id="depositList"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let currentUser = null;
+    const ADMIN_PASSWORD = "admin123";
+
+    function saveData(){ localStorage.setItem("users", JSON.stringify(users)); }
+    function loadData(){ return JSON.parse(localStorage.getItem("users"))||{}; }
+
+    let users = loadData();
+
+    function login(){
+      let user = document.getElementById('username').value;
+      let pass = document.getElementById('password').value;
+      if(!user||!pass){alert("Champs vides");return;}
+      if(!users[user]){ users[user] = {password:pass, crystals:0, hashrate:0, deposits:[]}; saveData(); }
+      if(users[user].password!==pass){alert("Mauvais mot de passe");return;}
+      currentUser=user;
+      document.getElementById('playerName').innerText=user;
+      updateStats();
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('menu').classList.remove('hidden');
+      showPage('game');
+    }
+
+    function logout(){ currentUser=null; document.getElementById('menu').classList.add('hidden'); showPage('login'); }
+
+    function showPage(p){
+      document.getElementById('gamePage').classList.add('hidden');
+      document.getElementById('depositPage').classList.add('hidden');
+      document.getElementById('adminPage').classList.add('hidden');
+      if(p==='game') document.getElementById('gamePage').classList.remove('hidden');
+      if(p==='deposit') document.getElementById('depositPage').classList.remove('hidden');
+      if(p==='admin') document.getElementById('adminPage').classList.remove('hidden');
+      if(p==='login') document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    function updateStats(){
+      if(currentUser){
+        document.getElementById('crystals').innerText=users[currentUser].crystals;
+        document.getElementById('hashrate').innerText=users[currentUser].hashrate;
+      }
+    }
+
+    function mineCrystal(){
+      if(!currentUser)return;
+      users[currentUser].crystals+=1;
+      updateStats();
+      saveData();
+    }
+
+    function submitDeposit(){
+      if(!currentUser)return;
+      let amt=document.getElementById('depositAmount').value;
+      let idtx=document.getElementById('depositIdtx').value;
+      if(!amt||!idtx){alert("Champs vides");return;}
+      let d={user:currentUser,amount:parseFloat(amt),idtx:idtx,date:new Date().toLocaleString()};
+      users[currentUser].deposits.push(d);
+      saveData();
+      alert("Demande de dépôt enregistrée. Envoyez votre preuve par email.");
+      document.getElementById('depositAmount').value="";
+      document.getElementById('depositIdtx').value="";
+    }
+
+    function checkAdmin(){
+      let pass=document.getElementById('adminPass').value;
+      if(pass===ADMIN_PASSWORD){
+        document.getElementById('adminLogin').classList.add('hidden');
+        document.getElementById('adminContent').classList.remove('hidden');
+        renderDeposits();
+      } else alert("Mot de passe incorrect");
+    }
+
+    function renderDeposits(){
+      let tbody=document.getElementById('depositList');
+      tbody.innerHTML="";
+      for(let u in users){
+        for(let i=0;i<users[u].deposits.length;i++){
+          let dep=users[u].deposits[i];
+          let tr=document.createElement('tr');
+          tr.innerHTML=`<td>${dep.user}</td><td>${dep.amount}</td><td>${dep.idtx}</td><td>${dep.date}</td>
+            <td><button class='btn' onclick='validateDeposit("${u}",${i})'>Valider</button>
+            <button class='btn danger' onclick='refuseDeposit("${u}",${i})'>Refuser</button></td>`;
+          tbody.appendChild(tr);
+        }
+      }
+    }
+
+    function validateDeposit(user,i){
+      let dep=users[user].deposits[i];
+      let crystals=dep.amount*10000;
+      users[user].crystals+=crystals;
+      users[user].deposits.splice(i,1);
+      saveData();
+      renderDeposits();
+      alert(user+" crédité de "+crystals+" Cristaux");
+    }
+
+    function refuseDeposit(user,i){
+      users[user].deposits.splice(i,1);
+      saveData();
+      renderDeposits();
+    }
+  </script>
+</body>
+</html>
